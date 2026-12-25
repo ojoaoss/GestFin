@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <title>Gestão Financeira Pro — Fluxo de Caixa & Contas Fixas</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+
+    <!-- Fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; animation: fadeIn 0.2s ease-in-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
+
+    <!-- ==================== SIDEBAR DESKTOP ==================== -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 fixed inset-y-0 left-0 z-30">
+        <!-- Logo -->
+        <div class="p-6 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                <i class="fa-solid fa-wallet text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base leading-tight tracking-tight">Gestão Pro</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Fluxo & Contas Fixas</p>
+            </div>
+        </div>
+
+        <!-- Botão Novo Lançamento -->
+        <div class="px-4 pt-5 pb-2">
+            <button onclick="openTransactionModal()" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold rounded-xl shadow-sm shadow-blue-500/30 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>Novo Lançamento</span>
+            </button>
+        </div>
+
+        <!-- Menu de Navegação -->
+        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-blue-600 bg-blue-50 dark:bg-blue-950/50 dark:text-blue-400">
+                <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                <span>Dashboard</span>
+            </button>
+            <button onclick="switchTab('lancamentos')" data-tab="lancamentos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <i class="fa-solid fa-right-left w-5 text-center"></i>
+                <span>Lançamentos</span>
+            </button>
+            <button onclick="switchTab('fixas')" data-tab="fixas" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <i class="fa-solid fa-repeat w-5 text-center"></i>
+                <span class="flex-1 text-left">Contas Fixas</span>
+                <span id="badge-fixas-desktop" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">0</span>
+            </button>
+            <button onclick="switchTab('backup')" data-tab="backup" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <i class="fa-solid fa-database w-5 text-center"></i>
+                <span>Backup e Dados</span>
+            </button>
+        </nav>
+
+        <!-- Rodapé Sidebar (Tema & Atalhos Rápidos) -->
+        <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportDataJSON()" class="flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-download"></i> JSON
+                </button>
+                <button onclick="exportDataCSV()" class="flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-file-csv"></i> CSV
+                </button>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+                <button onclick="toggleDarkMode()" class="flex-1 flex items-center justify-center gap-2 py-2 px-3 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <i id="theme-icon-desktop" class="fa-solid fa-moon"></i>
+                    <span id="theme-text-desktop">Modo Escuro</span>
+                </button>
+                <button onclick="openClearConfirmModal()" title="Limpar todos os dados" class="py-2 px-3 text-xs font-medium rounded-lg text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/60 transition">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==================== HEADER MOBILE ==================== -->
+    <header class="lg:hidden sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white">
+                <i class="fa-solid fa-wallet text-sm"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm leading-tight">Gestão Pro</h1>
+                <p id="mobile-header-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Dashboard Financeiro</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="switchTab('backup')" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300" title="Backup e Dados">
+                <i class="fa-solid fa-database text-sm"></i>
+            </button>
+            <button onclick="toggleDarkMode()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300" title="Alternar Tema">
+                <i id="theme-icon-mobile" class="fa-solid fa-moon text-sm"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== ÁREA PRINCIPAL ==================== -->
+    <main class="flex-1 lg:ml-64 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- Aviso discreto de dados de exemplo -->
+        <div id="demo-banner" class="hidden mb-5 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-2.5 text-sm text-amber-800 dark:text-amber-200">
+                <i class="fa-solid fa-circle-info mt-0.5 sm:mt-0 text-amber-500"></i>
+                <span>Você está visualizando <strong>dados de exemplo</strong> (Lançamentos e Contas Fixas). Você pode editar, excluir ou limpar tudo quando quiser.</span>
+            </div>
+            <button onclick="openClearConfirmModal()" class="self-start sm:self-center shrink-0 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition">
+                Limpar Tudo
+            </button>
+        </div>
+
+        <!-- ==================== ABA 1: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-content active space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Dashboard Financeiro</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Visão geral do caixa real, movimentações e categorias.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="dashboard-month-filter" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Mês:</label>
+                    <input type="month" id="dashboard-month-filter" onchange="renderAll()" class="px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="document.getElementById('dashboard-month-filter').value=''; renderAll();" class="px-2.5 py-2 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Ver todo o período">
+                        Todos
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPIs Principais -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+                <!-- Valor em Caixa Real -->
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl p-5 shadow-lg shadow-blue-500/20 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-blue-100">Valor em Caixa Real</span>
+                        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                            <i class="fa-solid fa-vault text-sm"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="kpi-caixa" class="text-2xl font-extrabold tracking-tight">R$ 0,00</p>
+                        <p class="text-[11px] text-blue-100 mt-1">Entradas pagas − Saídas pagas</p>
+                    </div>
+                </div>
+
+                <!-- Total Entradas -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total de Entradas</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <i class="fa-solid fa-arrow-trend-up text-sm"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="kpi-entradas" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</p>
+                        <p id="kpi-entradas-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">No filtro selecionado</p>
+                    </div>
+                </div>
+
+                <!-- Total Saídas -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total de Saídas</span>
+                        <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                            <i class="fa-solid fa-arrow-trend-down text-sm"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="kpi-saidas" class="text-2xl font-bold text-rose-600 dark:text-rose-400">R$ 0,00</p>
+                        <p id="kpi-saidas-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">No filtro selecionado</p>
+                    </div>
+                </div>
+
+                <!-- A Receber -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between cursor-pointer hover:border-amber-400 transition" onclick="goToFilteredTransactions('A Receber')">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">A Receber</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                            <i class="fa-solid fa-hand-holding-dollar text-sm"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="kpi-receber" class="text-2xl font-bold text-amber-600 dark:text-amber-400">R$ 0,00</p>
+                        <p id="kpi-receber-count" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 pendentes</p>
+                    </div>
+                </div>
+
+                <!-- A Devolver -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between cursor-pointer hover:border-orange-400 transition" onclick="goToFilteredTransactions('A Devolver')">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">A Devolver</span>
+                        <div class="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center">
+                            <i class="fa-solid fa-rotate-left text-sm"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="kpi-devolver" class="text-2xl font-bold text-orange-600 dark:text-orange-400">R$ 0,00</p>
+                        <p id="kpi-devolver-count" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 pendentes</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resumo por Forma de Pagamento -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-base">Resumo por Forma de Pagamento</h3>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Movimentado no período</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-credit-card text-purple-500"></i> Crédito
+                        </div>
+                        <p id="pay-credito" class="text-lg font-bold">R$ 0,00</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-money-check text-blue-500"></i> Débito
+                        </div>
+                        <p id="pay-debito" class="text-lg font-bold">R$ 0,00</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-brands fa-pix text-teal-500"></i> Pix
+                        </div>
+                        <p id="pay-pix" class="text-lg font-bold">R$ 0,00</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-money-bill-wave text-emerald-500"></i> Dinheiro
+                        </div>
+                        <p id="pay-dinheiro" class="text-lg font-bold">R$ 0,00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráficos Interativos -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <h3 class="font-bold text-base mb-4">Fluxo de Caixa (Entradas vs. Saídas)</h3>
+                    <div class="relative h-64 sm:h-72 w-full">
+                        <canvas id="chartCashflow"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+                    <h3 class="font-bold text-base mb-4">Gastos por Categoria</h3>
+                    <div class="relative h-60 flex-1 w-full">
+                        <canvas id="chartCategories"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ABA 2: LANÇAMENTOS ==================== -->
+        <section id="tab-lancamentos" class="tab-content space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Lançamentos</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Fluxo de entradas, saídas, itens a receber e a devolver.</p>
+                </div>
+                <button onclick="openTransactionModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-sm transition">
+                    <i class="fa-solid fa-plus"></i> Novo Lançamento
+                </button>
+            </div>
+
+            <!-- Filtros -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="filter-search" oninput="renderTransactionsTable()" placeholder="Buscar descrição ou categoria..." class="w-full pl-8 pr-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <input type="month" id="filter-month" onchange="renderTransactionsTable()" class="px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                <select id="filter-type" onchange="renderTransactionsTable()" class="px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                    <option value="">Todos os Tipos</option>
+                    <option value="Entrada">Entrada</option>
+                    <option value="Saída">Saída</option>
+                    <option value="A Receber">A Receber</option>
+                    <option value="A Devolver">A Devolver</option>
+                </select>
+                <select id="filter-status" onchange="renderTransactionsTable()" class="px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                    <option value="">Todos os Status</option>
+                    <option value="Pago">Pago</option>
+                    <option value="Pendente">Pendente</option>
+                </select>
+            </div>
+
+            <!-- Tabela Responsiva -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="py-3.5 px-4">Data</th>
+                                <th class="py-3.5 px-4">Item / Descrição</th>
+                                <th class="py-3.5 px-4">Tipo</th>
+                                <th class="py-3.5 px-4">Pagamento</th>
+                                <th class="py-3.5 px-4">Status</th>
+                                <th class="py-3.5 px-4 text-right">Valor Total</th>
+                                <th class="py-3.5 px-4 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+                    </table>
+                </div>
+                <div id="transactions-empty" class="hidden py-12 text-center text-slate-500 dark:text-slate-400">
+                    <i class="fa-regular fa-folder-open text-3xl mb-2 opacity-50"></i>
+                    <p class="text-sm font-medium">Nenhum lançamento encontrado para os filtros atuais.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ABA 3: CONTAS FIXAS DO MÊS (NOVO) ==================== -->
+        <section id="tab-fixas" class="tab-content space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Contas Fixas do Mês</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Cadastre despesas e receitas recorrentes e lance tudo no mês com 1 clique, sem duplicar.</p>
+                </div>
+                <button onclick="openFixedModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition">
+                    <i class="fa-solid fa-plus"></i> Nova Conta Fixa
+                </button>
+            </div>
+
+            <!-- Barra de Controle do Mês + Gerar Todas -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label for="fixed-month-selector" class="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                        <i class="fa-regular fa-calendar text-indigo-500"></i> Mês de referência:
+                    </label>
+                    <input type="month" id="fixed-month-selector" onchange="renderFixedBills()" class="px-3.5 py-2 text-sm font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button onclick="generateAllFixedForMonth()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold rounded-xl shadow-sm transition">
+                    <i class="fa-solid fa-bolt"></i> Gerar lançamentos do mês
+                </button>
+            </div>
+
+            <!-- Resumo Rápido das Contas Fixas -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Saídas Fixas Ativas</p>
+                    <p id="fixed-kpi-saidas" class="text-xl font-bold text-rose-600 dark:text-rose-400 mt-1">R$ 0,00</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Entradas Fixas Ativas</p>
+                    <p id="fixed-kpi-entradas" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status no Mês Selecionado</p>
+                    <p id="fixed-kpi-status" class="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">0 geradas / 0 pendentes</p>
+                </div>
+            </div>
+
+            <!-- Lista de Contas Fixas -->
+            <div id="fixed-bills-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            <div id="fixed-empty" class="hidden py-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                <i class="fa-solid fa-repeat text-3xl mb-2 opacity-40"></i>
+                <p class="text-sm font-medium">Nenhuma conta fixa cadastrada ainda.</p>
+            </div>
+        </section>
+
+        <!-- ==================== ABA 4: BACKUP E DADOS ==================== -->
+        <section id="tab-backup" class="tab-content space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold tracking-tight">Backup e Dados</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Todos os dados ficam salvos localmente no seu navegador (localStorage). Faça backups periódicos.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Exportar JSON -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-file-arrow-down text-lg"></i>
+                        </div>
+                        <h3 class="font-bold text-base">Exportar Backup Completo (JSON)</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Salva todos os <strong>Lançamentos</strong> e todas as <strong>Contas Fixas</strong> em um único arquivo para restaurar em qualquer dispositivo ou navegador.</p>
+                    </div>
+                    <button onclick="exportDataJSON()" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i> Baixar Backup JSON
+                    </button>
+                </div>
+
+                <!-- Importar JSON -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-file-arrow-up text-lg"></i>
+                        </div>
+                        <h3 class="font-bold text-base">Importar Backup (JSON)</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Restaure seus lançamentos e contas fixas a partir de um arquivo JSON exportado anteriormente.</p>
+                    </div>
+                    <label class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> Selecionar Arquivo JSON
+                        <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Exportar CSV -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-file-csv text-lg"></i>
+                        </div>
+                        <h3 class="font-bold text-base">Exportar Planilha (CSV)</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Baixe todos os seus lançamentos em formato CSV compatível com Excel e Google Planilhas.</p>
+                    </div>
+                    <button onclick="exportDataCSV()" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-table"></i> Baixar Planilha CSV
+                    </button>
+                </div>
+
+                <!-- Limpar Dados -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-rose-200 dark:border-rose-900/60 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-trash-can text-lg"></i>
+                        </div>
+                        <h3 class="font-bold text-base text-rose-700 dark:text-rose-300">Limpar Todos os Dados</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Remove todos os lançamentos e contas fixas deste navegador para começar do zero.</p>
+                    </div>
+                    <button onclick="openClearConfirmModal()" class="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Limpar Tudo
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== NAVEGAÇÃO INFERIOR MOBILE ==================== -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-1 py-1.5">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 text-blue-600 dark:text-blue-400">
+            <i class="fa-solid fa-chart-pie text-base"></i>
+            <span class="text-[10px] font-semibold">Resumo</span>
+        </button>
+        <button onclick="switchTab('lancamentos')" data-tab="lancamentos" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 text-slate-500 dark:text-slate-400">
+            <i class="fa-solid fa-right-left text-base"></i>
+            <span class="text-[10px] font-medium">Lançar</span>
+        </button>
+        <button onclick="openTransactionModal()" class="-mt-5 w-12 h-12 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/40 flex items-center justify-center active:scale-95 transition">
+            <i class="fa-solid fa-plus text-lg"></i>
+        </button>
+        <button onclick="switchTab('fixas')" data-tab="fixas" class="mobile-nav-btn relative flex flex-col items-center gap-0.5 py-1 px-2 text-slate-500 dark:text-slate-400">
+            <i class="fa-solid fa-repeat text-base"></i>
+            <span class="text-[10px] font-medium">Fixas</span>
+            <span id="badge-fixas-mobile" class="hidden absolute top-0 right-1 w-2 h-2 rounded-full bg-indigo-500"></span>
+        </button>
+        <button onclick="switchTab('backup')" data-tab="backup" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 text-slate-500 dark:text-slate-400">
+            <i class="fa-solid fa-database text-base"></i>
+            <span class="text-[10px] font-medium">Backup</span>
+        </button>
+    </nav>
+
+    <!-- ==================== MODAL: LANÇAMENTO ==================== -->
+    <div id="transaction-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="tx-modal-title" class="font-bold text-lg">Novo Lançamento</h3>
+                <button onclick="closeTransactionModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="transaction-form" onsubmit="saveTransaction(event)" class="p-5 space-y-4 overflow-y-auto flex-1">
+                <input type="hidden" id="tx-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Item / Descrição *</label>
+                    <input type="text" id="tx-desc" required placeholder="Ex: Compra de Estoque, Venda, Aluguel..." class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Quantidade, Valor Unitário e Valor Total -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Qtd.</label>
+                        <input type="number" step="0.01" min="0.01" id="tx-qty" value="1" oninput="calcTotalFromUnit()" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor Unit.</label>
+                        <input type="number" step="0.01" min="0" id="tx-unit" placeholder="0,00" oninput="calcTotalFromUnit()" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Total (R$) *</label>
+                        <input type="number" step="0.01" min="0.01" id="tx-total" required placeholder="0,00" oninput="calcUnitFromTotal()" class="w-full px-3 py-2 text-sm font-bold rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
+                        <select id="tx-type" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="Entrada">Entrada</option>
+                            <option value="Saída">Saída</option>
+                            <option value="A Receber">A Receber</option>
+                            <option value="A Devolver">A Devolver</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Forma de Pagamento</label>
+                        <select id="tx-payment" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="Pix">Pix</option>
+                            <option value="Crédito">Crédito</option>
+                            <option value="Débito">Débito</option>
+                            <option value="Dinheiro">Dinheiro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Categoria</label>
+                        <select id="tx-category" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="Salário">Salário</option>
+                            <option value="Vendas">Vendas</option>
+                            <option value="Moradia">Moradia</option>
+                            <option value="Contas Fixas">Contas Fixas</option>
+                            <option value="Alimentação">Alimentação</option>
+                            <option value="Transporte">Transporte</option>
+                            <option value="Saúde">Saúde</option>
+                            <option value="Lazer">Lazer</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Data *</label>
+                        <input type="date" id="tx-date" required class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
+                        <select id="tx-status" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="Pago">Pago</option>
+                            <option value="Pendente">Pendente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeTransactionModal()" class="flex-1 py-2.5 px-4 text-sm font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 text-sm font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Salvar Lançamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONTA FIXA ==================== -->
+    <div id="fixed-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="fixed-modal-title" class="font-bold text-lg">Nova Conta Fixa</h3>
+                <button onclick="closeFixedModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="fixed-form" onsubmit="saveFixedBill(event)" class="p-5 space-y-4">
+                <input type="hidden" id="fixed-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Descrição *</label>
+                    <input type="text" id="fixed-desc" required placeholder="Ex: Aluguel, Internet, Energia, Salário..." class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor (R$) *</label>
+                        <input type="number" step="0.01" min="0.01" id="fixed-amount" required placeholder="0,00" class="w-full px-3 py-2.5 text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Dia de Vencimento (1-31) *</label>
+                        <input type="number" min="1" max="31" id="fixed-day" required value="5" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
+                        <select id="fixed-type" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="Saída">Saída</option>
+                            <option value="Entrada">Entrada</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Categoria</label>
+                        <select id="fixed-category" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="Moradia">Moradia</option>
+                            <option value="Contas Fixas">Contas Fixas</option>
+                            <option value="Salário">Salário</option>
+                            <option value="Alimentação">Alimentação</option>
+                            <option value="Transporte">Transporte</option>
+                            <option value="Saúde">Saúde</option>
+                            <option value="Lazer">Lazer</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Pagamento</label>
+                        <select id="fixed-payment" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="Pix">Pix</option>
+                            <option value="Crédito">Crédito</option>
+                            <option value="Débito">Débito</option>
+                            <option value="Dinheiro">Dinheiro</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" id="fixed-active" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                    <span>Conta ativa (incluir na geração automática do mês)</span>
+                </label>
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeFixedModal()" class="flex-1 py-2.5 px-4 text-sm font-semibold rounded-xl bg-slate-100 dark:bg-slate-800">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">Salvar Conta Fixa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONFIRMAR LIMPEZA ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl p-6 border border-slate-200 dark:border-slate-800 text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg">Limpar todos os dados?</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Todos os lançamentos e contas fixas serão removidos permanentemente deste navegador.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="document.getElementById('confirm-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+                <button onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST ==================== -->
+    <div id="toast" class="fixed top-4 right-4 z-[60] hidden items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toast-msg">Ação realizada!</span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'gestao_financeira_pro_v2';
+
+        let state = {
+            isDemo: false,
+            transactions: [],
+            fixedBills: []
+        };
+
+        let cashflowChart = null;
+        let categoriesChart = null;
+
+        function getCurrentMonthStr() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function init() {
+            const ym = getCurrentMonthStr();
+            document.getElementById('dashboard-month-filter').value = ym;
+            document.getElementById('fixed-month-selector').value = ym;
+            document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+
+            if (localStorage.getItem('gfp_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+                updateThemeUI(true);
+            }
+
+            loadData();
+            renderAll();
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = {
+                        isDemo: Boolean(parsed.isDemo),
+                        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+                        fixedBills: Array.isArray(parsed.fixedBills) ? parsed.fixedBills : []
+                    };
+                } else {
+                    seedDemoData();
+                }
+            } catch (e) {
+                console.error(e);
+                seedDemoData();
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                showToast('Erro ao salvar no navegador.', 'error');
+            }
+        }
+
+        function seedDemoData() {
+            const ym = getCurrentMonthStr();
+            state = {
+                isDemo: true,
+                fixedBills: [
+                    { id: 'fx-1', desc: 'Salário Mensal', amount: 4500.00, dueDay: 5, type: 'Entrada', category: 'Salário', payment: 'Pix', active: true },
+                    { id: 'fx-2', desc: 'Aluguel', amount: 1400.00, dueDay: 10, type: 'Saída', category: 'Moradia', payment: 'Pix', active: true },
+                    { id: 'fx-3', desc: 'Internet Fibra', amount: 119.90, dueDay: 15, type: 'Saída', category: 'Contas Fixas', payment: 'Débito', active: true },
+                    { id: 'fx-4', desc: 'Energia Elétrica', amount: 230.00, dueDay: 20, type: 'Saída', category: 'Contas Fixas', payment: 'Pix', active: true }
+                ],
+                transactions: [
+                    { id: 'tx-d1', desc: 'Salário Mensal', qty: 1, unit: 4500.00, total: 4500.00, type: 'Entrada', payment: 'Pix', category: 'Salário', date: `${ym}-05`, status: 'Pago', fixedBillId: 'fx-1', refMonth: ym },
+                    { id: 'tx-d2', desc: 'Aluguel', qty: 1, unit: 1400.00, total: 1400.00, type: 'Saída', payment: 'Pix', category: 'Moradia', date: `${ym}-10`, status: 'Pago', fixedBillId: 'fx-2', refMonth: ym },
+                    { id: 'tx-d3', desc: 'Compras Supermercado', qty: 1, unit: 580.40, total: 580.40, type: 'Saída', payment: 'Crédito', category: 'Alimentação', date: `${ym}-12`, status: 'Pago' },
+                    { id: 'tx-d4', desc: 'Venda de Item Usado', qty: 2, unit: 150.00, total: 300.00, type: 'A Receber', payment: 'Pix', category: 'Vendas', date: `${ym}-14`, status: 'Pendente' },
+                    { id: 'tx-d5', desc: 'Devolução / Troco Pendente', qty: 1, unit: 65.00, total: 65.00, type: 'A Devolver', payment: 'Dinheiro', category: 'Outros', date: `${ym}-16`, status: 'Pendente' }
+                ]
+            };
+            saveData();
+        }
+
+        function formatBRL(v) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v) || 0);
+        }
+
+        function formatDateBR(iso) {
+            if (!iso) return '-';
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function buildDateForMonth(yearMonth, dueDay) {
+            const [y, m] = yearMonth.split('-').map(Number);
+            const lastDay = new Date(y, m, 0).getDate();
+            const safeDay = Math.min(Math.max(1, Number(dueDay) || 1), lastDay);
+            return `${y}-${String(m).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+            icon.className = type === 'error'
+                ? 'fa-solid fa-circle-xmark text-rose-400'
+                : 'fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600';
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 3200);
+        }
+
+        // Navegação
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = btn.dataset.tab === tabId
+                    ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-blue-600 bg-blue-50 dark:bg-blue-950/50 dark:text-blue-400'
+                    : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800';
+            });
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('text-blue-600', 'dark:text-blue-400');
+                    btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                } else {
+                    btn.classList.remove('text-blue-600', 'dark:text-blue-400');
+                    btn.classList.add('text-slate-500', 'dark:text-slate-400');
+                }
+            });
+
+            const titles = {
+                dashboard: 'Dashboard Financeiro',
+                lancamentos: 'Lançamentos',
+                fixas: 'Contas Fixas do Mês',
+                backup: 'Backup e Dados'
+            };
+            document.getElementById('mobile-header-subtitle').textContent = titles[tabId] || 'Gestão Pro';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tabId === 'dashboard') renderCharts();
+        }
+
+        function goToFilteredTransactions(type) {
+            document.getElementById('filter-type').value = type;
+            document.getElementById('filter-status').value = 'Pendente';
+            switchTab('lancamentos');
+            renderTransactionsTable();
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('gfp_theme', isDark ? 'dark' : 'light');
+            updateThemeUI(isDark);
+            renderCharts();
+        }
+
+        function updateThemeUI(isDark) {
+            document.getElementById('theme-icon-desktop').className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+            document.getElementById('theme-text-desktop').textContent = isDark ? 'Modo Claro' : 'Modo Escuro';
+            document.getElementById('theme-icon-mobile').className = isDark ? 'fa-solid fa-sun text-amber-400 text-sm' : 'fa-solid fa-moon text-sm';
+        }
+
+        function renderAll() {
+            document.getElementById('demo-banner').classList.toggle('hidden', !state.isDemo);
+            renderDashboard();
+            renderTransactionsTable();
+            renderFixedBills();
+            renderCharts();
+        }
+
+        function renderDashboard() {
+            const month = document.getElementById('dashboard-month-filter').value;
+            const filtered = month ? state.transactions.filter(t => (t.date || '').startsWith(month)) : state.transactions;
+
+            // Caixa real acumulado (entradas pagas - saídas pagas)
+            let entradasPagas = 0;
+            let saidasPagas = 0;
+            state.transactions.forEach(t => {
+                const v = Number(t.total) || 0;
+                if (t.status === 'Pago') {
+                    if (t.type === 'Entrada') entradasPagas += v;
+                    if (t.type === 'Saída' || t.type === 'A Devolver') saidasPagas += v;
+                }
+            });
+            const caixaReal = entradasPagas - saidasPagas;
+
+            let totalEntradas = 0, totalSaidas = 0, totalReceber = 0, countReceber = 0, totalDevolver = 0, countDevolver = 0;
+            const pay = { 'Crédito': 0, 'Débito': 0, 'Pix': 0, 'Dinheiro': 0 };
+
+            filtered.forEach(t => {
+                const v = Number(t.total) || 0;
+                if (t.type === 'Entrada') totalEntradas += v;
+                if (t.type === 'Saída') totalSaidas += v;
+                if (t.type === 'A Receber' && t.status === 'Pendente') { totalReceber += v; countReceber++; }
+                if (t.type === 'A Devolver' && t.status === 'Pendente') { totalDevolver += v; countDevolver++; }
+                if (pay[t.payment] !== undefined) pay[t.payment] += v;
+            });
+
+            document.getElementById('kpi-caixa').textContent = formatBRL(caixaReal);
+            document.getElementById('kpi-entradas').textContent = formatBRL(totalEntradas);
+            document.getElementById('kpi-saidas').textContent = formatBRL(totalSaidas);
+            document.getElementById('kpi-receber').textContent = formatBRL(totalReceber);
+            document.getElementById('kpi-receber-count').textContent = `${countReceber} pendente(s)`;
+            document.getElementById('kpi-devolver').textContent = formatBRL(totalDevolver);
+            document.getElementById('kpi-devolver-count').textContent = `${countDevolver} pendente(s)`;
+
+            document.getElementById('pay-credito').textContent = formatBRL(pay['Crédito']);
+            document.getElementById('pay-debito').textContent = formatBRL(pay['Débito']);
+            document.getElementById('pay-pix').textContent = formatBRL(pay['Pix']);
+            document.getElementById('pay-dinheiro').textContent = formatBRL(pay['Dinheiro']);
+        }
+
+        function renderCharts() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(100,116,139,0.12)';
+
+            const month = document.getElementById('dashboard-month-filter').value;
+            const filtered = month ? state.transactions.filter(t => (t.date || '').startsWith(month)) : state.transactions;
+
+            // Fluxo por data
+            const byDate = {};
+            filtered.forEach(t => {
+                const d = t.date || 'Sem data';
+                if (!byDate[d]) byDate[d] = { e: 0, s: 0 };
+                if (t.type === 'Entrada' || t.type === 'A Receber') byDate[d].e += Number(t.total) || 0;
+                else byDate[d].s += Number(t.total) || 0;
+            });
+            const labels = Object.keys(byDate).sort();
+
+            if (cashflowChart) cashflowChart.destroy();
+            cashflowChart = new Chart(document.getElementById('chartCashflow').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: labels.map(l => l.includes('-') ? formatDateBR(l).slice(0, 5) : l),
+                    datasets: [
+                        { label: 'Entradas', data: labels.map(l => byDate[l].e), backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 28 },
+                        { label: 'Saídas', data: labels.map(l => byDate[l].s), backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 28 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: textColor } },
+                        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${formatBRL(ctx.parsed.y)}` } }
+                    },
+                    scales: {
+                        x: { ticks: { color: textColor }, grid: { display: false } },
+                        y: { ticks: { color: textColor, callback: v => 'R$ ' + v }, grid: { color: gridColor } }
+                    }
+                }
+            });
+
+            // Gastos por categoria
+            const cats = {};
+            filtered.filter(t => t.type === 'Saída' || t.type === 'A Devolver').forEach(t => {
+                const k = t.category || 'Outros';
+                cats[k] = (cats[k] || 0) + (Number(t.total) || 0);
+            });
+            const cLabels = Object.keys(cats);
+            const cData = cLabels.map(k => cats[k]);
+
+            if (categoriesChart) categoriesChart.destroy();
+            categoriesChart = new Chart(document.getElementById('chartCategories').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: cLabels.length ? cLabels : ['Sem gastos'],
+                    datasets: [{
+                        data: cData.length ? cData : [1],
+                        backgroundColor: cData.length ? ['#3b82f6', '#f43f5e', '#f59e0b', '#8b5cf6', '#10b981', '#06b6d4', '#f97316', '#64748b'] : ['#cbd5e1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '64%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 11 } } },
+                        tooltip: { callbacks: { label: ctx => cData.length ? `${ctx.label}: ${formatBRL(ctx.parsed)}` : 'Sem gastos' } }
+                    }
+                }
+            });
+        }
+
+        // ==================== LANÇAMENTOS ====================
+        function renderTransactionsTable() {
+            const q = document.getElementById('filter-search').value.toLowerCase();
+            const m = document.getElementById('filter-month').value;
+            const tp = document.getElementById('filter-type').value;
+            const st = document.getElementById('filter-status').value;
+
+            const list = state.transactions.filter(t => {
+                if (q && !(t.desc || '').toLowerCase().includes(q) && !(t.category || '').toLowerCase().includes(q)) return false;
+                if (m && !(t.date || '').startsWith(m)) return false;
+                if (tp && t.type !== tp) return false;
+                if (st && t.status !== st) return false;
+                return true;
+            }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            const tbody = document.getElementById('transactions-tbody');
+            const empty = document.getElementById('transactions-empty');
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const typeColors = {
+                'Entrada': 'text-emerald-600 dark:text-emerald-400',
+                'Saída': 'text-rose-600 dark:text-rose-400',
+                'A Receber': 'text-amber-600 dark:text-amber-400',
+                'A Devolver': 'text-orange-600 dark:text-orange-400'
+            };
+
+            tbody.innerHTML = list.map(t => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 whitespace-nowrap text-xs text-slate-500">${formatDateBR(t.date)}</td>
+                    <td class="py-3 px-4">
+                        <p class="font-semibold text-sm flex items-center gap-1.5">
+                            ${t.desc}
+                            ${t.fixedBillId ? '<span class="px-1.5 py-0.5 text-[10px] rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-semibold">Fixa</span>' : ''}
+                        </p>
+                        <p class="text-[11px] text-slate-400">${t.category}${t.qty > 1 ? ` • ${t.qty}x ${formatBRL(t.unit)}` : ''}</p>
+                    </td>
+                    <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold ${typeColors[t.type] || ''}">${t.type}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-xs">${t.payment}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${t.status === 'Pago' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'}">${t.status}</span>
+                    </td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-bold ${typeColors[t.type] || ''}">
+                        ${t.type === 'Entrada' || t.type === 'A Receber' ? '+' : '-'} ${formatBRL(t.total)}
+                    </td>
+                    <td class="py-3 px-4 whitespace-nowrap text-center">
+                        <div class="inline-flex items-center gap-1">
+                            ${t.status === 'Pendente' ? `<button onclick="quickSettle('${t.id}')" title="Baixa rápida (Marcar como Pago)" class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-400"><i class="fa-solid fa-check"></i></button>` : ''}
+                            <button onclick="openTransactionModal('${t.id}')" title="Editar" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteTransaction('${t.id}')" title="Excluir" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openTransactionModal(editId = null) {
+            const form = document.getElementById('transaction-form');
+            form.reset();
+            document.getElementById('tx-id').value = '';
+            document.getElementById('tx-qty').value = '1';
+            document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+
+            if (editId) {
+                const t = state.transactions.find(x => x.id === editId);
+                if (!t) return;
+                document.getElementById('tx-modal-title').textContent = 'Editar Lançamento';
+                document.getElementById('tx-id').value = t.id;
+                document.getElementById('tx-desc').value = t.desc;
+                document.getElementById('tx-qty').value = t.qty || 1;
+                document.getElementById('tx-unit').value = t.unit || t.total;
+                document.getElementById('tx-total').value = t.total;
+                document.getElementById('tx-type').value = t.type;
+                document.getElementById('tx-payment').value = t.payment;
+                document.getElementById('tx-category').value = t.category;
+                document.getElementById('tx-date').value = t.date;
+                document.getElementById('tx-status').value = t.status;
+            } else {
+                document.getElementById('tx-modal-title').textContent = 'Novo Lançamento';
+            }
+            document.getElementById('transaction-modal').classList.remove('hidden');
+        }
+
+        function closeTransactionModal() {
+            document.getElementById('transaction-modal').classList.add('hidden');
+        }
+
+        function calcTotalFromUnit() {
+            const q = parseFloat(document.getElementById('tx-qty').value) || 0;
+            const u = parseFloat(document.getElementById('tx-unit').value) || 0;
+            if (q > 0 && u > 0) document.getElementById('tx-total').value = (q * u).toFixed(2);
+        }
+
+        function calcUnitFromTotal() {
+            const q = parseFloat(document.getElementById('tx-qty').value) || 1;
+            const tot = parseFloat(document.getElementById('tx-total').value) || 0;
+            if (q > 0 && tot > 0) document.getElementById('tx-unit').value = (tot / q).toFixed(2);
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const id = document.getElementById('tx-id').value;
+            const existing = id ? state.transactions.find(x => x.id === id) : null;
+            const tx = {
+                id: id || `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                desc: document.getElementById('tx-desc').value.trim(),
+                qty: parseFloat(document.getElementById('tx-qty').value) || 1,
+                unit: parseFloat(document.getElementById('tx-unit').value) || parseFloat(document.getElementById('tx-total').value),
+                total: parseFloat(document.getElementById('tx-total').value) || 0,
+                type: document.getElementById('tx-type').value,
+                payment: document.getElementById('tx-payment').value,
+                category: document.getElementById('tx-category').value,
+                date: document.getElementById('tx-date').value,
+                status: document.getElementById('tx-status').value,
+                fixedBillId: existing?.fixedBillId || null,
+                refMonth: existing?.refMonth || null
+            };
+            if (existing) {
+                const idx = state.transactions.findIndex(x => x.id === id);
+                state.transactions[idx] = tx;
+                showToast('Lançamento atualizado!');
+            } else {
+                state.transactions.push(tx);
+                showToast('Lançamento salvo!');
+            }
+            saveData();
+            closeTransactionModal();
+            renderAll();
+        }
+
+        function quickSettle(id) {
+            const t = state.transactions.find(x => x.id === id);
+            if (!t) return;
+            t.status = 'Pago';
+            saveData();
+            renderAll();
+            showToast('Baixa rápida confirmada!');
+        }
+
+        function deleteTransaction(id) {
+            state.transactions = state.transactions.filter(x => x.id !== id);
+            saveData();
+            renderAll();
+            showToast('Lançamento excluído.');
+        }
+
+        // ==================== MÓDULO: CONTAS FIXAS DO MÊS ====================
+        function isFixedGeneratedForMonth(billId, refMonth) {
+            return state.transactions.some(t => t.fixedBillId === billId && t.refMonth === refMonth);
+        }
+
+        function renderFixedBills() {
+            const refMonth = document.getElementById('fixed-month-selector').value || getCurrentMonthStr();
+            const grid = document.getElementById('fixed-bills-grid');
+            const empty = document.getElementById('fixed-empty');
+
+            let totalSaidasAtivas = 0, totalEntradasAtivas = 0, geradasCount = 0, pendentesCount = 0;
+
+            state.fixedBills.forEach(b => {
+                if (b.active) {
+                    if (b.type === 'Saída') totalSaidasAtivas += Number(b.amount) || 0;
+                    else totalEntradasAtivas += Number(b.amount) || 0;
+                    if (isFixedGeneratedForMonth(b.id, refMonth)) geradasCount++;
+                    else pendentesCount++;
+                }
+            });
+
+            document.getElementById('fixed-kpi-saidas').textContent = formatBRL(totalSaidasAtivas);
+            document.getElementById('fixed-kpi-entradas').textContent = formatBRL(totalEntradasAtivas);
+            document.getElementById('fixed-kpi-status').textContent = `${geradasCount} gerada(s) / ${pendentesCount} pendente(s)`;
+
+            const bDesk = document.getElementById('badge-fixas-desktop');
+            const bMob = document.getElementById('badge-fixas-mobile');
+            if (pendentesCount > 0) {
+                bDesk.textContent = pendentesCount;
+                bDesk.classList.remove('hidden');
+                bMob.classList.remove('hidden');
+            } else {
+                bDesk.classList.add('hidden');
+                bMob.classList.add('hidden');
+            }
+
+            if (state.fixedBills.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = [...state.fixedBills].sort((a, b) => a.dueDay - b.dueDay).map(b => {
+                const generated = isFixedGeneratedForMonth(b.id, refMonth);
+                const statusBadge = generated
+                    ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"><i class="fa-solid fa-check mr-1"></i>Gerada</span>'
+                    : '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"><i class="fa-regular fa-clock mr-1"></i>Pendente</span>';
+
+                return `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border ${b.active ? 'border-slate-200 dark:border-slate-800' : 'border-dashed border-slate-300 dark:border-slate-700 opacity-65'} shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-9 h-9 rounded-xl ${b.type === 'Entrada' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400' : 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400'} flex items-center justify-center">
+                                    <i class="fa-solid ${b.type === 'Entrada' ? 'fa-arrow-up' : 'fa-arrow-down'} text-sm"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-sm leading-tight">${b.desc}</h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">${b.category} • ${b.payment}</p>
+                                </div>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <div class="flex items-baseline justify-between mt-3">
+                            <p class="text-xl font-extrabold ${b.type === 'Entrada' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatBRL(b.amount)}</p>
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Vence dia ${String(b.dueDay).padStart(2, '0')}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="generateSingleFixed('${b.id}')" ${generated || !b.active ? 'disabled' : ''} class="flex-1 py-2 px-3 text-xs font-semibold rounded-xl transition ${generated || !b.active ? 'bg-slate-100 text-slate-400 dark:bg-slate-800 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}">
+                            ${generated ? 'Já lançada' : 'Gerar no mês'}
+                        </button>
+                        <button onclick="toggleFixedActive('${b.id}')" title="${b.active ? 'Desativar' : 'Ativar'}" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs">
+                            <i class="fa-solid ${b.active ? 'fa-toggle-on text-emerald-500 text-sm' : 'fa-toggle-off text-slate-400 text-sm'}"></i>
+                        </button>
+                        <button onclick="openFixedModal('${b.id}')" title="Editar" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button onclick="deleteFixedBill('${b.id}')" title="Excluir" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-xs text-rose-600 dark:text-rose-400">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function openFixedModal(editId = null) {
+            document.getElementById('fixed-form').reset();
+            document.getElementById('fixed-id').value = '';
+            document.getElementById('fixed-active').checked = true;
+            if (editId) {
+                const b = state.fixedBills.find(x => x.id === editId);
+                if (!b) return;
+                document.getElementById('fixed-modal-title').textContent = 'Editar Conta Fixa';
+                document.getElementById('fixed-id').value = b.id;
+                document.getElementById('fixed-desc').value = b.desc;
+                document.getElementById('fixed-amount').value = b.amount;
+                document.getElementById('fixed-day').value = b.dueDay;
+                document.getElementById('fixed-type').value = b.type;
+                document.getElementById('fixed-category').value = b.category;
+                document.getElementById('fixed-payment').value = b.payment;
+                document.getElementById('fixed-active').checked = Boolean(b.active);
+            } else {
+                document.getElementById('fixed-modal-title').textContent = 'Nova Conta Fixa';
+            }
+            document.getElementById('fixed-modal').classList.remove('hidden');
+        }
+
+        function closeFixedModal() {
+            document.getElementById('fixed-modal').classList.add('hidden');
+        }
+
+        function saveFixedBill(e) {
+            e.preventDefault();
+            const id = document.getElementById('fixed-id').value;
+            const bill = {
+                id: id || `fx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                desc: document.getElementById('fixed-desc').value.trim(),
+                amount: parseFloat(document.getElementById('fixed-amount').value) || 0,
+                dueDay: parseInt(document.getElementById('fixed-day').value, 10) || 1,
+                type: document.getElementById('fixed-type').value,
+                category: document.getElementById('fixed-category').value,
+                payment: document.getElementById('fixed-payment').value,
+                active: document.getElementById('fixed-active').checked
+            };
+            if (id) {
+                const idx = state.fixedBills.findIndex(x => x.id === id);
+                if (idx !== -1) state.fixedBills[idx] = bill;
+                showToast('Conta fixa atualizada!');
+            } else {
+                state.fixedBills.push(bill);
+                showToast('Conta fixa cadastrada!');
+            }
+            saveData();
+            closeFixedModal();
+            renderAll();
+        }
+
+        function toggleFixedActive(id) {
+            const b = state.fixedBills.find(x => x.id === id);
+            if (!b) return;
+            b.active = !b.active;
+            saveData();
+            renderFixedBills();
+            showToast(b.active ? 'Conta fixa ativada.' : 'Conta fixa desativada.');
+        }
+
+        function deleteFixedBill(id) {
+            state.fixedBills = state.fixedBills.filter(x => x.id !== id);
+            saveData();
+            renderAll();
+            showToast('Conta fixa removida.');
+        }
+
+        function createTransactionFromFixed(bill, refMonth) {
+            state.transactions.push({
+                id: `tx-fx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                desc: bill.desc,
+                qty: 1,
+                unit: Number(bill.amount),
+                total: Number(bill.amount),
+                type: bill.type,
+                payment: bill.payment,
+                category: bill.category,
+                date: buildDateForMonth(refMonth, bill.dueDay),
+                status: 'Pendente',
+                fixedBillId: bill.id,
+                refMonth
+            });
+        }
+
+        function generateSingleFixed(id) {
+            const refMonth = document.getElementById('fixed-month-selector').value || getCurrentMonthStr();
+            const bill = state.fixedBills.find(x => x.id === id);
+            if (!bill || !bill.active) return;
+            if (isFixedGeneratedForMonth(bill.id, refMonth)) {
+                showToast('Essa conta já foi gerada para este mês!', 'error');
+                return;
+            }
+            createTransactionFromFixed(bill, refMonth);
+            saveData();
+            renderAll();
+            showToast(`"${bill.desc}" lançada em ${refMonth}!`);
+        }
+
+        function generateAllFixedForMonth() {
+            const refMonth = document.getElementById('fixed-month-selector').value || getCurrentMonthStr();
+            let created = 0;
+            let skipped = 0;
+
+            state.fixedBills.forEach(bill => {
+                if (!bill.active) return;
+                if (isFixedGeneratedForMonth(bill.id, refMonth)) {
+                    skipped++;
+                } else {
+                    createTransactionFromFixed(bill, refMonth);
+                    created++;
+                }
+            });
+
+            if (created > 0) {
+                saveData();
+                renderAll();
+                showToast(`${created} lançamento(s) gerado(s) para ${refMonth}!${skipped ? ` (${skipped} já existiam)` : ''}`);
+            } else {
+                showToast(`Nenhuma nova conta pendente para gerar em ${refMonth}.`, 'error');
+            }
+        }
+
+        // ==================== BACKUP E DADOS ====================
+        function exportDataJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup-gestao-financeira-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON baixado!');
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.transactions)) {
+                        state = {
+                            isDemo: false,
+                            transactions: parsed.transactions,
+                            fixedBills: Array.isArray(parsed.fixedBills) ? parsed.fixedBills : []
+                        };
+                        saveData();
+                        renderAll();
+                        showToast('Backup importado com sucesso!');
+                    } else {
+                        showToast('Arquivo JSON inválido.', 'error');
+                    }
+                } catch {
+                    showToast('Erro ao ler o arquivo JSON.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function exportDataCSV() {
+            const header = ['Data', 'Descricao', 'Quantidade', 'Valor Unitario', 'Valor Total', 'Tipo', 'Pagamento', 'Categoria', 'Status'];
+            const rows = state.transactions.map(t => [
+                t.date, `"${(t.desc || '').replace(/"/g, '""')}"`, t.qty, t.unit, t.total, t.type, t.payment, t.category, t.status
+            ].join(';'));
+            const csv = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `gestao-financeira-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Planilha CSV baixada!');
+        }
+
+        function openClearConfirmModal() {
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function executeClearAllData() {
+            state = { isDemo: false, transactions: [], fixedBills: [] };
+            saveData();
+            document.getElementById('confirm-modal').classList.add('hidden');
+            renderAll();
+            showToast('Todos os dados foram limpos.');
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
